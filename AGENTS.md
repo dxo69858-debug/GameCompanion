@@ -169,6 +169,79 @@ curl -X POST http://localhost:18900/chat/send -H "Content-Type: application/json
 
 ---
 
+## GitHub 仓库
+
+- Owner: `dxo69858-debug`
+- Repo: `GameCompanion`
+- Remote: `git@github.com:dxo69858-debug/GameCompanion.git`
+- 认证: Personal Access Token（存储在 `~/.hermes/.env` 的 `GITHUB_TOKEN`）
+
+---
+
+## 代码提交流程（AI 和开发者通用）
+
+**不允许直接 push 到 `main`。所有改动必须走 PR。**
+
+### AI 操作流程
+
+当用户说"改一下 X"或你（AI）需要修改代码时：
+
+```bash
+# 1. 从最新 main 拉分支
+git checkout main && git pull origin main
+git checkout -b feat/描述改了什么
+
+# 2. 改代码（用 write_file / patch）
+
+# 3. 提交
+git add <改的文件>
+git commit -m "feat: 做了什么"
+
+# 4. 推送
+git push -u origin HEAD
+
+# 5. 用 curl 创建 PR（gh CLI 未安装）
+BRANCH=$(git branch --show-current)
+TOKEN=$(grep GITHUB_TOKEN ~/.hermes/.env | cut -d= -f2 | tr -d '\n\r')
+OWNER_REPO="dxo69858-debug/GameCompanion"
+
+curl -s -X POST \
+  -H "Authorization: token $TOKEN" \
+  -H "Accept: application/vnd.github.v3+json" \
+  "https://api.github.com/repos/$OWNER_REPO/pulls" \
+  -d "{\"title\":\"feat: XXXX\",\"body\":\"## 做了什么\n- ...\n\n## 验证\n- dotnet build 通过\",\"head\":\"$BRANCH\",\"base\":\"main\"}"
+
+# 6. 把 PR 链接发给用户
+```
+
+### 分支命名
+
+| 前缀 | 用途 | 例子 |
+|------|------|------|
+| `feat/` | 新功能 | `feat/screen-capture` |
+| `fix/` | 修 bug | `fix/overlay-focus` |
+| `refactor/` | 重构 | `refactor/ai-client` |
+| `docs/` | 文档 | `docs/api-reference` |
+
+### Commit 格式
+
+```
+<type>: <简短描述>
+
+<详细说明（可选）>
+```
+
+类型：`feat` `fix` `refactor` `docs` `chore`
+
+### PR 要求
+
+- 标题简洁描述改动
+- Body 写清楚改了什么 + 怎么验证
+- `dotnet build` 必须通过
+- 合并方式：Squash and merge
+
+---
+
 ## 常见坑
 
 1. **WS_EX_NOACTIVATE**: 会导致悬浮窗无法获取焦点。已移除，现在悬浮窗正常获取焦点。
@@ -176,8 +249,9 @@ curl -X POST http://localhost:18900/chat/send -H "Content-Type: application/json
 3. **Python 引擎路径**: `EngineProcess` 中硬编码相对路径 `../../../../GameCompanion.Engine`，发布时需改为绝对路径。
 4. **WSL → Windows 路径**: WSL 下 `cmd.exe /c` 需先 `cd /d D:\...`，否则 UNC 路径报错。
 5. **.slnx 格式**: .NET 10 默认 .slnx（XML 格式），非传统 .sln。dotnet CLI 兼容，VS 2026 原生支持。
+6. **GitHub Token 权限**: 当前 token 没有 `repo` 权限，无法创建仓库。如需自动创建仓库，需在 GitHub Settings → Tokens 中给 token 加 `repo` scope。
 
 ---
 
-> **新开发者**: 读完这篇 → 按"快速启动"跑起来 → 看 `docs/` 了解设计 → 改代码。
-> **AI 助手**: 本文档注入系统提示。做任何事之前先读它。
+> **新开发者**: 读完这篇 → 按"快速启动"跑起来 → 看 `docs/` 了解设计 → 改代码 → 开 PR。
+> **AI 助手**: 本文档注入系统提示。做任何事之前先读它。**改动代码必须走 PR，禁止直接 push main。**
