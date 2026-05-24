@@ -131,17 +131,21 @@ curl -X POST http://localhost:18900/chat/send -H "Content-Type: application/json
 
 ---
 
-## 当前状态（Phase 1 完成）
+## 当前状态（Phase 1 完成 → Phase 2 进行中）
 
-- [x] 托盘常驻 + 右键菜单
-- [x] 悬浮窗（半透明、置顶）
-- [x] 全局热键 Ctrl+Shift+G
-- [x] Python 引擎进程管理
-- [x] 聊天链路打通（占位回复）
-- [x] SQLite 建表（story_log, config）
-- [ ] LLM 接入（下一步）
-- [ ] 屏幕捕获（DXGI）
-- [ ] OCR 识别
+| Phase | 状态 | 内容 |
+|-------|------|------|
+| Phase 1 | ✅ 完成 | 托盘 + 悬浮窗 + 热键 + Python引擎 + SQLite |
+| Phase 2 | 🔜 待开始 | DXGI截图 + OCR + 剧情记录 |
+| Phase 3 | ⬜ 计划中 | LLM对话 + 上下文注入 |
+| Phase 4 | ⬜ 计划中 | 脚本录制回放 |
+| Phase 5 | ⬜ 计划中 | 攻略检索 |
+| Phase 6 | ⬜ 计划中 | 插件系统 + 发布 |
+
+**Phase 2 任务清单** → https://github.com/dxo69858-debug/GameCompanion/milestone/2
+- [ ] #1 DXGI 屏幕捕获模块
+- [ ] #2 OCR 文字识别接入
+- [ ] #3 剧情自动记录功能
 
 ---
 
