@@ -1,0 +1,183 @@
+# GameCompanion — 项目上下文
+
+> 本文档是 AI 助手和新开发者的**第一入口**。
+> 每次 AI 会话启动时会自动注入此文。保持更新，做到"读完这篇就能干活"。
+
+---
+
+## 一句话描述
+
+Windows 常驻游戏陪玩助手：悬浮窗聊天 + 屏幕识别 + 自动化脚本 + 攻略检索。
+
+---
+
+## 技术栈
+
+| 层 | 技术 | 说明 |
+|----|------|------|
+| UI | C# WinForms .NET 10 | 托盘、悬浮窗、热键 |
+| 核心库 | C# .NET 10 ClassLib | 引擎通信、数据库、键鼠模拟 |
+| AI 引擎 | Python 3.12 + FastAPI | OCR、LLM、RAG，监听 localhost:18900 |
+| 存储 | SQLite (Microsoft.Data.Sqlite) | `%LocalAppData%\GameCompanion\game_companion.db` |
+| 进程通信 | HTTP (localhost:18900) | C# ↔ Python |
+
+---
+
+## 项目结构
+
+```
+GameCompanion/
+├── GameCompanion.slnx              # VS 2026 解决方案
+├── AGENTS.md                       # ← 本文（AI 上下文）
+├── .gitignore
+├── docs/
+│   ├── 01-需求文档.md
+│   └── 02-架构设计.md
+├── .hermes/plans/                  # 实现计划
+├── src/
+│   ├── GameCompanion.UI/           # WinForms 主程序
+│   │   ├── Program.cs              # 入口：Application.Run(TrayApplicationContext)
+│   │   ├── TrayApplicationContext.cs  # 托盘生命周期 + AiClient 管理
+│   │   ├── OverlayForm.cs          # 悬浮窗 UI + 聊天
+│   │   └── HotkeyManager.cs        # 全局热键 Ctrl+Shift+G (RegisterHotKey)
+│   ├── GameCompanion.Core/         # 核心库
+│   │   ├── AiClient.cs             # 聊天接口（HTTP → Python 引擎）
+│   │   ├── EngineProcess.cs        # Python 子进程管理（启动/停止/健康检查）
+│   │   └── Database.cs             # SQLite 数据访问
+│   └── GameCompanion.Engine/       # Python AI 引擎
+│       ├── main.py                 # FastAPI 入口
+│       ├── chat_service.py         # 对话管理（占位，待接 LLM）
+│       └── requirements.txt
+```
+
+---
+
+## 环境要求
+
+### Windows 端
+- .NET 10 SDK（`dotnet --version` → 10.0.x）
+- VS 2026 或 VS Code
+- Python 3.12（需在 Windows PATH 中）
+
+### WSL 端（开发用）
+- Hermes Agent（CLI AI 助手）
+- WSL 中调用 Windows dotnet 用 `cmd.exe /c`
+
+---
+
+## 快速启动
+
+### 1. 还原 & 编译
+
+```powershell
+cd D:\vs2026repos\GameCompanion
+dotnet restore GameCompanion.slnx
+dotnet build GameCompanion.slnx
+```
+
+### 2. 安装 Python 依赖
+
+```powershell
+cd src\GameCompanion.Engine
+pip install -r requirements.txt
+```
+
+### 3. 运行
+
+按 F5（VS）或：
+
+```powershell
+dotnet run --project src\GameCompanion.UI
+```
+
+程序启动后：
+- 托盘出现图标，Python 引擎自动拉起（端口 18900）
+- Ctrl+Shift+G 呼出悬浮窗
+- 输入消息 → 占位回复（Phase 1）
+
+### 4. 单独测试 Python 引擎
+
+```powershell
+cd src\GameCompanion.Engine
+python main.py
+# 另一个终端
+curl http://localhost:18900/health          # → {"status":"ok"}
+curl -X POST http://localhost:18900/chat/send -H "Content-Type: application/json" -d '{"message":"你好"}'  # → {"reply":"..."}
+```
+
+---
+
+## 核心数据流
+
+```
+用户按 Ctrl+Shift+G
+  → HotkeyManager 触发
+  → TrayApplicationContext.OnShowOverlay()
+  → OverlayForm.Show()（获取焦点，光标落输入框）
+
+用户输入文字点发送
+  → OverlayForm.OnSend()
+  → AiClient.ChatAsync(message)
+  → HTTP POST localhost:18900/chat/send
+  → Python chat_service.send()
+  → 返回回复文本
+  → 显示在 RichTextBox 中
+
+用户退出程序
+  → OnExit()
+  → HTTP POST /shutdown → Python 进程退出
+  → AiClient.Dispose()
+```
+
+---
+
+## 当前状态（Phase 1 完成）
+
+- [x] 托盘常驻 + 右键菜单
+- [x] 悬浮窗（半透明、置顶）
+- [x] 全局热键 Ctrl+Shift+G
+- [x] Python 引擎进程管理
+- [x] 聊天链路打通（占位回复）
+- [x] SQLite 建表（story_log, config）
+- [ ] LLM 接入（下一步）
+- [ ] 屏幕捕获（DXGI）
+- [ ] OCR 识别
+
+---
+
+## 开发约定
+
+### 代码规范
+- C#: `ImplicitUsings` + `Nullable` 全开
+- 命名空间: `GameCompanion.UI` / `GameCompanion.Core`
+- 文件名 = 类名（一个文件一个类）
+- 异步方法命名 `Async` 后缀
+
+### 编译 & 验证
+- 每次改动后必须 `dotnet build` 通过
+- 从 WSL 编译: `cmd.exe /c "cd /d D:\... && dotnet build"`
+
+### Git
+- 分支: `main` 为主线
+- Commit 信息用中文
+- 提交粒度: 一个功能点一次提交
+
+### 文档更新
+- 架构变动 → 更新 `docs/02-架构设计.md`
+- 新模块/文件 → 更新本文的"项目结构"部分
+- 新约定 → 补充"开发约定"部分
+
+---
+
+## 常见坑
+
+1. **WS_EX_NOACTIVATE**: 会导致悬浮窗无法获取焦点。已移除，现在悬浮窗正常获取焦点。
+2. **dotnet build 文件锁定**: 如果上次运行的 exe 没关，build 会失败。先 `taskkill /F /IM GameCompanion.UI.exe`。
+3. **Python 引擎路径**: `EngineProcess` 中硬编码相对路径 `../../../../GameCompanion.Engine`，发布时需改为绝对路径。
+4. **WSL → Windows 路径**: WSL 下 `cmd.exe /c` 需先 `cd /d D:\...`，否则 UNC 路径报错。
+5. **.slnx 格式**: .NET 10 默认 .slnx（XML 格式），非传统 .sln。dotnet CLI 兼容，VS 2026 原生支持。
+
+---
+
+> **新开发者**: 读完这篇 → 按"快速启动"跑起来 → 看 `docs/` 了解设计 → 改代码。
+> **AI 助手**: 本文档注入系统提示。做任何事之前先读它。

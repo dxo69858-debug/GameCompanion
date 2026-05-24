@@ -1,0 +1,29 @@
+# ===== .NET =====
+bin/
+obj/
+*.user
+*.suo
+*.vs/
+*.DotSettings.user
+*.sln.DotSettings
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ===== IDE =====
+.idea/
+.vscode/
+
+# ===== Runtime =====
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ===== OS =====
+Thumbs.db
+.DS_Store

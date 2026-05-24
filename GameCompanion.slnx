@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GameCompanion.Core/GameCompanion.Core.csproj" />
+    <Project Path="src/GameCompanion.UI/GameCompanion.UI.csproj" />
+  </Folder>
+</Solution>
